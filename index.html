@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOÄ-Rechner | Dr. Schlüter</title>
+    <style>
+        :root {
+            --primary: #16a085;
+            --dark: #2c3e50;
+            --light: #f4f6f7;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            color: #333;
+            margin: 0;
+            padding: 10px;
+            background-color: #f0f3f4;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        h1 {
+            color: var(--dark);
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 6px;
+            margin-top: 0;
+        }
+        .form-group {
+            margin-bottom: 10px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 3px;
+            font-size: 0.85rem;
+            color: var(--dark);
+        }
+        input[type="text"], input[type="date"], select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #bdc3c7;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 0.95rem;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .ziffern-liste {
+            margin-top: 15px;
+        }
+        .ziffer-item {
+            display: flex;
+            align-items: center;
+            background: #f8f9fa;
+            padding: 8px;
+            margin-bottom: 6px;
+            border-radius: 4px;
+            border-left: 4px solid var(--primary);
+        }
+        .ziffer-item input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        .ziffer-details {
+            flex-grow: 1;
+            font-size: 0.85rem;
+            line-height: 1.3;
+        }
+        .ziffer-price {
+            font-weight: bold;
+            color: var(--dark);
+            white-space: nowrap;
+            font-size: 0.9rem;
+            padding-left: 5px;
+        }
+        .total-box {
+            background: var(--dark);
+            color: white;
+            padding: 12px;
+            border-radius: 4px;
+            text-align: right;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        /* Druck-Layout */
+        #invoice-print {
+            display: none;
+        }
+
+        @media print {
+            #setup-form, .btn { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; padding: 0; max-width: 100%; }
+            #invoice-print { display: block; }
+            
+            .inv-header { display: flex; justify-content: space-between; border-bottom: 2px solid #333; padding-bottom: 15px; margin-bottom: 25px; }
+            .inv-doc-info { text-align: left; font-size: 0.85rem; line-height: 1.4; }
+            .inv-title { font-size: 1.4rem; font-weight: bold; margin-top: 15px; text-transform: uppercase; }
+            .inv-table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+            .inv-table th, .inv-table td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; font-size: 0.85rem; }
+            .inv-table th { background-color: #f2f2f2; }
+            .inv-total { text-align: right; font-size: 1.1rem; font-weight: bold; margin-top: 15px; }
+            .inv-footer { margin-top: 40px; font-size: 0.75rem; color: #7f8c8d; border-top: 1px solid #ddd; padding-top: 8px; line-height: 1.4; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- BEDIEUNGS-OBERFLÄCHE AM HANDY -->
+    <div id="setup-form">
+        <h1>GOÄ-Notfalldienst Abrechnung</h1>
+        <p style="font-size:0.8rem; color:#7f8c8d; margin-bottom:12px;">Arzt: Dr. med. Kim-John Schlüter | Facharzt für Innere Medizin</p>
+        
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Rechnungsnummer:</label>
+                <input type="text" id="input-inv-id" placeholder="z.B. 2026-001">
+            </div>
+            <div class="form-group">
+                <label>Rechnungsdatum:</label>
+                <input type="date" id="input-rechnungsdatum">
+            </div>
+        </div>
+        
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Patient Nachname:</label>
+                <input type="text" id="input-nachname">
+            </div>
+            <div class="form-group">
+                <label>Patient Vorname:</label>
+                <input type="text" id="input-vorname">
+            </div>
+        </div>
+        
+        <div class="grid-2">
+            <div class="form-group">
+                <label>Behandlungsdatum:</label>
+                <input type="date" id="input-behandlungsdatum">
+            </div>
+            <div class="form-group">
+                <label>Diagnose (ICD-10):</label>
+                <input type="text" id="input-icd" placeholder="z.B. I10.9">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>Straße & Hausnummer:</label>
+            <input type="text" id="input-strasse">
+        </div>
+        
+        <div class="grid-2">
+            <div class="form-group">
+                <label>PLZ:</label>
+                <input type="text" id="input-plz">
+            </div>
+            <div class="form-group">
+                <label>Ort:</label>
+                <input type="text" id="input-ort" value="Berlin">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Zahlungsart:</label>
+            <select id="input-zahlung">
+                <option value="SumUp">SumUp (Kartenzahlung vor Ort)</option>
+                <option value="Bar">Barzahlung vor Ort</option>
+                <option value="Überweisung">Überweisung innerhalb 14 Tagen</option>
+            </select>
+        </div>
+
+        <div class="ziffern-liste">
+            <label>Leistungen nach GOÄ (Anklicken zum Berechnen):</label>
+            
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="50" data-text="Hausbesuch einschl. Beratung u. symptombezogener Untersuchung (Standard)" data-price="42.90">
+                <div class="ziffer-details"><strong>Ziffer 50 (Standard):</strong> Hausbesuch Notdienst (2,3-fach)</div>
+                <div class="ziffer-price">42,90 €</div>
+            </div>
+            
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="50" data-text="Hausbesuch einschl. Beratung u. Untersuchung (3,5-fach bei erhöhtem Aufwand / unbekanntem Patienten)" data-price="56.28">
+                <div class="ziffer-details"><strong>Ziffer 50 (Erhöht):</strong> Hausbesuch Notdienst (3,5-fach)</div>
+                <div class="ziffer-price">56,28 €</div>
+            </div>
+            
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="1" data-text="Beratung - auch mittels Fernsprecher" data-price="10.72">
+                <div class="ziffer-details"><strong>Ziffer 1:</strong> Eingehende Beratung</div>
+                <div class="ziffer-price">10,72 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="5" data-text="Symptombezogene Untersuchung" data-price="10.72">
+                <div class="ziffer-details"><strong>Ziffer 5:</strong> Symptombezogene Untersuchung</div>
+                <div class="ziffer-price">10,72 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="7" data-text="Vollständige körperliche Untersuchung mindestens eines Organsystems" data-price="21.46">
+                <div class="ziffer-details"><strong>Ziffer 7:</strong> Untersuchung Organsystem</div>
+                <div class="ziffer-price">21,46 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="800" data-text="Eingehende neurologische Untersuchung" data-price="26.82">
+                <div class="ziffer-details"><strong>Ziffer 800:</strong> Eingehende Untersuchung neurologisch</div>
+                <div class="ziffer-price">26,82 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="602" data-text="Oxymetrische Untersuchung (kontinuierliche Pulsoxymetrie)" data-price="15.95">
+                <div class="ziffer-details"><strong>Ziffer 602:</strong> Pulsoxymetrie</div>
+                <div class="ziffer-price">15,95 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="3514" data-text="Glukosebestimmung im Kapillarblut (Blutzuckerschnelltest)" data-price="4.02">
+                <div class="ziffer-details"><strong>Ziffer 3514:</strong> BZ-Bestimmung</div>
+                <div class="ziffer-price">4,02 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="75" data-text="Erstellung eines kurzen Arztbriefes oder Befundberichtes" data-price="17.43">
+                <div class="ziffer-details"><strong>Ziffer 75:</strong> Kurzer Arztbrief / Bericht</div>
+                <div class="ziffer-price">17,43 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="A" data-text="Zuschlag für außerhalb der Sprechstunde erbrachte Leistungen" data-price="4.08">
+                <div class="ziffer-details"><strong>Zuschlag A:</strong> Außerhalb der Sprechstunde</div>
+                <div class="ziffer-price">4,08 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="E" data-text="Zuschlag für dringend angeforderte und unverzüglich erbrachte Leistungen" data-price="9.33">
+                <div class="ziffer-details"><strong>Zuschlag E:</strong> Dringlichkeit</div>
+                <div class="ziffer-price">9,33 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="F" data-text="Unzeit-Zuschlag in der Zeit von 20-22 Uhr" data-price="15.16">
+                <div class="ziffer-details"><strong>Zuschlag F:</strong> Randzeit (20:00 - 22:00 Uhr)</div>
+                <div class="ziffer-price">15,16 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="G" data-text="Unzeit-Zuschlag in der Zeit von 22-06 Uhr" data-price="26.23">
+                <div class="ziffer-details"><strong>Zuschlag G:</strong> Kernnacht (22:00 - 06:00 Uhr)</div>
+                <div class="ziffer-price">26,23 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="KV-P" data-text="Spezifische Fahrkostenpauschale der KV Berlin statt Wegegeld" data-price="18.50">
+                <div class="ziffer-details"><strong>KV-Pauschale:</strong> Fahrkosten Berlin</div>
+                <div class="ziffer-price">18,50 €</div>
+            </div>
+            
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="Wegegeld" data-text="Wegegeld bei Nacht (20-8 Uhr) Radius bis 2 km" data-price="6.14">
+                <div class="ziffer-details"><strong>Wegegeld Nacht:</strong> Bis 2 km Radius</div>
+                <div class="ziffer-price">6,14 €</div>
+            </div>
+
+            <div class="ziffer-item">
+                <input type="checkbox" class="goae-check" data-ziffer="Wegegeld" data-text="Wegegeld bei Nacht (20-8 Uhr) Radius 2 bis 5 km" data-price="10.23">
+                <div class="ziffer-details"><strong>Wegegeld Nacht:</strong> 2 bis 5 km Radius</div>
+                <div class="ziffer-price">10,23 €</div>
+            </div>
+        </div>
+
+        <div class="total-box">Gesamtsumme: <span id="live-total">0.00</span> €</div>
+        <button class="btn" onclick="generateInvoice()">Rechnung erstellen & PDF öffnen</button>
+    </div>
+
+    <!-- REIN DOKUMENTÄRES RECHNUNGSLAYOUT BEIM DRUCKEN -->
+    <div id="invoice-print">
+        <div class="inv-header">
+            <div class="inv-doc-info">
+                <strong style="font-size:1.1rem; color:#16a085;">Dr. med. Kim-John Schlüter</strong><br>
+                Facharzt für Innere Medizin<br>
+                Rinowerstraße 2, 10437 Berlin<br>
+                <strong>LANR:</strong> 032954876 | <strong>BSNR:</strong> 727635300<br>
+                <strong>E-Mail:</strong> kimjohnschlueter@gmail.com
+            </div>
+            <div style="text-align: right;">
+                <strong>Rechnungs-Nr:</strong> <span id="print-inv-id"></span><br>
+                <strong>Datum:</strong> <span id="print-date"></span><br>
+                <strong>Behandlungsdatum:</strong> <span id="print-bdate"></span><br>
+                <strong>Diagnose:</strong> <span id="print-icd"></span>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 25px; border: 1px solid #ccc; padding: 10px; width: 60%; border-radius: 4px;">
+            <strong style="font-size:0.75rem; color:#7f8c8d; text-transform:uppercase;">Empfänger / Patient:</strong><br>
+            <span id="print-pat-name" style="font-weight:bold;"></span><br>
+            <span id="print-pat-adresse"></span>
+        </div>
+
+        <div class="inv-title">Privatliquidation</div>
+        <p style="font-size: 0.85rem; margin-bottom:15px;">Für privatärztliche Notfallbehandlungen und Akutversorgung:</p>
+
+        <table class="inv-table">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">GOÄ-Pos.</th>
+                    <th style="width: 60%;">Leistungsbeschreibung</th>
+                    <th style="width: 13%;">Faktor</th>
+                    <th style="width: 15%;">Betrag</th>
+                </tr>
+            </thead>
+            <tbody id="invoice-items-body"></tbody>
+        </table>
+
+        <div class="inv-total">Gesamtsumme: <span id="print-total"></span> €</div>
+        
+        <p style="font-size: 0.9rem; margin-top: 20px; font-weight: bold; background:#f4f6f7; padding: 8px; border-left:4px solid #2c3e50;">
+            Zahlungsstatus: <span id="print-zahlung-status"></span>
+        </p>
+
+        <div class="inv-footer">
+            Die Abrechnung erfolgt gemäß der amtlichen Gebührenordnung für Ärzte (GOÄ). Medizinische Behandlungen sind nach § 4 Nr. 14 UStG von der Umsatzsteuer befreit.<br><br>
+            <strong>Dienstkonto für Überweisungen:</strong><br>
+            Kontoinhaber: Dr. med. Kim-John Schlüter | <strong>IBAN: DE13 5001 0517 5410 0037 56</strong><br>
+            Steuernummer: 14/045/05059
+        </div>
+    </div>
+</div>
+
+<script>
+    const checkboxes = document.querySelectorAll('.goae-check');
+    const liveTotalSpan = document.getElementById('live-total');
+    
+    function calculateTotal() {
+        let total = 0;
+        checkboxes.forEach(cb => {
+            if(cb.checked) {
+                total += parseFloat(cb.getAttribute('data-price'));
+            }
+        });
+        liveTotalSpan.innerText = total.toFixed(2);
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', calculateTotal);
+    });
+
+    function generateInvoice() {
+        const nachname = document.getElementById('input-nachname').value || "[Nachname]";
+        const vorname = document.getElementById('input-vorname').value || "[Vorname]";
+        const strasse = document.getElementById('input-strasse').value || "[Straße]";
+        const plz = document.getElementById('input-plz').value || "[PLZ]";
+        const ort = document.getElementById('input-ort').value || "Berlin";
+        const invId = document.getElementById('input-inv-id').value || "2026-" + Date.now().toString().slice(-4);
+        
+        const rDate = document.getElementById('input-rechnungsdatum').value;
+        const bDate = document.getElementById('input-behandlungsdatum').value;
+        
+        document.getElementById('print-date').innerText = rDate ? new Date(rDate).toLocaleDateString('de-DE') : "";
+        document.getElementById('print-bdate').innerText = bDate ? new Date(bDate).toLocaleDateString('de-DE') : "";
+        document.getElementById('print-inv-id').innerText = invId;
+        document.getElementById('print-icd').innerText = document.getElementById('input-icd').value || "Notfallbehandlung";
+        
+        document.getElementById('print-pat-name').innerText = vorname + " " + nachname;
+        document.getElementById('print-pat-adresse').innerText = strasse + ", " + plz + " " + ort;
+        
+        const zahlung = document.getElementById('input-zahlung').value;
+        let zimmerText = "";
+        if(zahlung === "SumUp") {
+            zimmerText = "Dankend per SumUp-Kartenterminal direkt vor Ort beglichen.";
+        } else if(zahlung === "Bar") {
+            zimmerText = "Dankend in bar direkt vor Ort erhalten.";
+        } else {
+            zimmerText = "Bitte den Betrag innerhalb von 14 Tagen auf das unten genannte Konto überweisen.";
+        }
+        document.getElementById('print-zahlung-status').innerText = zimmerText;
+
+        const body = document.getElementById('invoice-items-body');
+        body.innerHTML = "";
+        
+        let total = 0;
+        checkboxes.forEach(cb => {
+            if(cb.checked) {
+                const ziffer = cb.getAttribute('data-ziffer');
+                const text = cb.getAttribute('data-text');
+                const price = parseFloat(cb.getAttribute('data-price'));
+                const faktor = (ziffer === "A" || ziffer === "E" || ziffer === "F" || ziffer === "G" || ziffer === "KV-P" || ziffer === "Wegegeld") ? "1,0" : (ziffer === "50" && price > 50) ? "3,5" : "2,3";
+                
+                total += price;
+                
+                body.innerHTML += `<tr>
+                    <td><strong>${ziffer}</strong></td>
+                    <td>${text}</td>
+                    <td>${faktor}</td>
+                    <td>${price.toFixed(2)} €</td>
+                </tr>`;
+            }
+        });
+
+        document.getElementById('print-total').innerText = total.toFixed(2);
+        window.print();
+    }
+    calculateTotal();
+</script>
+
+</body>
+</html>
